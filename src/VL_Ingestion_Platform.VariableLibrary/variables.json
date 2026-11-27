@@ -1,0 +1,59 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/variableLibrary/definition/variables/1.0.0/schema.json",
+  "variables": [
+    {
+      "name": "Environment",
+      "note": "",
+      "type": "String",
+      "value": "TEST"
+    },
+    {
+      "name": "OracleConnection",
+      "note": "",
+      "type": "Guid",
+      "value": "019e17ce-a189-4b18-bc2b-e19d87c6e405"
+    },
+    {
+      "name": "BronzeLakehouse",
+      "note": "",
+      "type": "ItemReference",
+      "value": {
+        "itemId": "c8a01de3-0666-4901-882d-16ebedc10206",
+        "workspaceId": "97f483fa-8898-4370-ad30-5c7e21bffc33"
+      }
+    },
+    {
+      "name": "SilverLakehouse",
+      "note": "",
+      "type": "ItemReference",
+      "value": {
+        "itemId": "f1573cb5-8715-42b7-a4f6-d3314915a504",
+        "workspaceId": "97f483fa-8898-4370-ad30-5c7e21bffc33"
+      }
+    },
+    {
+      "name": "GoldLakehouse",
+      "note": "",
+      "type": "ItemReference",
+      "value": {
+        "itemId": "de80e869-c335-476b-8a45-17a2cf260981",
+        "workspaceId": "97f483fa-8898-4370-ad30-5c7e21bffc33"
+      }
+    },
+    {
+      "name": "ControlWarehouse",
+      "note": "",
+      "type": "ItemReference",
+      "value": {
+        "itemId": "dc8f83ea-cd47-4458-a23a-dccc80b962ec",
+        "workspaceId": "97f483fa-8898-4370-ad30-5c7e21bffc33"
+      }
+    },
+    {
+      "name": "ControlWarehouseSqlEndpoint",
+      "note": "",
+      "type": "String",
+      "value": "abjnw3ynhwfevmbw2nuf4nm23q-7kb7jf4yrbyehljqlr7cdp74gm.datawarehouse.fabric.microsoft.com"
+    }
+  ]
+}
