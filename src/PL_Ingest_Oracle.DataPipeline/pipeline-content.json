@@ -347,7 +347,10 @@
                       {
                         "name": "DatasetId",
                         "type": "String",
-                        "value": "@item().DatasetId",
+                        "value": {
+                          "value": "@item().DatasetId",
+                          "type": "Expression"
+                        },
                         "direction": "Input"
                       }
                     ],
@@ -427,7 +430,10 @@
                       {
                         "name": "PipelineRunId",
                         "type": "String",
-                        "value": "@pipeline().RunId",
+                        "value": {
+                          "value": "@pipeline().RunId",
+                          "type": "Expression"
+                        },
                         "direction": "Input"
                       },
                       {
@@ -439,7 +445,10 @@
                       {
                         "name": "DatasetId",
                         "type": "String",
-                        "value": "@item().DatasetId",
+                        "value": {
+                          "value": "@item().DatasetId",
+                          "type": "Expression"
+                        },
                         "direction": "Input"
                       }
                     ],

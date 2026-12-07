@@ -1,0 +1,66 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "name": "Get Program Objects",
+        "type": "Lookup",
+        "dependsOn": [],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "source": {
+            "type": "DataWarehouseSource",
+            "sqlReaderQuery": {
+              "value": "@concat(\n'\nSELECT\n    p.ProgramId,\n    p.ProgramName,\n\n    pso.ProgramSourceObjectId,\n    pso.TargetSchema,\n    pso.TargetTable,\n\n    so.SourceObjectId,\n    so.SourceSchema,\n    so.SourceTable,\n    so.SourceQuery,\n    so.LoadType,\n    so.WatermarkColumn,\n\n    sc.SourceId,\n    sc.SourceName,\n    sc.SourceType,\n    sc.DatabaseName,\n    sc.ConnectionKey\n\nFROM ctl.Program p\n\nINNER JOIN ctl.ProgramSourceObject pso\n    ON pso.ProgramId = p.ProgramId\n\nINNER JOIN ctl.SourceObject so\n    ON pso.SourceObjectId = so.SourceObjectId\n\nINNER JOIN ctl.SourceConnection sc\n    ON so.SourceId = sc.SourceId\n\nWHERE p.ProgramId = ',\npipeline().parameters.testProgramId,\n'\n    AND p.IsEnabled = 1\n    AND pso.IsEnabled = 1\n    AND so.IsEnabled = 1\n    AND sc.IsEnabled = 1;\n'\n)",
+              "type": "Expression"
+            },
+            "queryTimeout": "02:00:00",
+            "partitionOption": "None"
+          },
+          "firstRowOnly": false,
+          "datasetSettings": {
+            "annotations": [],
+            "linkedService": {
+              "name": "48f16b6f_be17_4978_b9c0_94e15526c454",
+              "properties": {
+                "annotations": [],
+                "type": "DataWarehouse",
+                "typeProperties": {
+                  "endpoint": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouseSqlEndpoint",
+                  "artifactId": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouse.itemId",
+                  "workspaceId": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouse.workspaceId"
+                }
+              }
+            },
+            "type": "DataWarehouseTable",
+            "schema": [],
+            "typeProperties": {}
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "testProgramId": {
+        "type": "string",
+        "defaultValue": "2729181374186520577"
+      }
+    },
+    "libraryVariables": {
+      "VL_Ingestion_Platform_ControlWarehouse": {
+        "type": "Object",
+        "variableName": "ControlWarehouse",
+        "libraryName": "VL_Ingestion_Platform"
+      },
+      "VL_Ingestion_Platform_ControlWarehouseSqlEndpoint": {
+        "type": "String",
+        "variableName": "ControlWarehouseSqlEndpoint",
+        "libraryName": "VL_Ingestion_Platform"
+      }
+    }
+  }
+}
