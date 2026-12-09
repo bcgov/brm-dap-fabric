@@ -45,7 +45,7 @@
       {
         "type": "ForEach",
         "typeProperties": {
-          "isSequential": true,
+          "isSequential": false,
           "items": {
             "value": "@activity('Get Enabled Programs').output.value",
             "type": "Expression"
@@ -90,6 +90,18 @@
           }
         ]
       }
-    ]
+    ],
+    "libraryVariables": {
+      "VL_Ingestion_Platform_ControlWarehouseSqlEndpoint": {
+        "type": "String",
+        "variableName": "ControlWarehouseSqlEndpoint",
+        "libraryName": "VL_Ingestion_Platform"
+      },
+      "VL_Ingestion_Platform_ControlWarehouse": {
+        "type": "Object",
+        "variableName": "ControlWarehouse",
+        "libraryName": "VL_Ingestion_Platform"
+      }
+    }
   }
 }

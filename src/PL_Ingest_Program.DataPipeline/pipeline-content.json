@@ -45,7 +45,7 @@
       {
         "type": "ForEach",
         "typeProperties": {
-          "isSequential": true,
+          "isSequential": false,
           "items": {
             "value": "@activity('Get Program Source Types').output.value",
             "type": "Expression"
@@ -67,7 +67,7 @@
                         "typeProperties": {
                           "parameters": {
                             "pProgramId": {
-                              "value": "@item().ProgramId",
+                              "value": "@pipeline().parameters.pProgramId",
                               "type": "Expression"
                             }
                           },

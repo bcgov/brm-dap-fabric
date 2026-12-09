@@ -175,7 +175,7 @@
                     ],
                     "type": "Query",
                     "text": {
-                      "value": "DECLARE @RunId VARCHAR(36);\nDECLARE @EventId VARCHAR(36);\nSET @RunId = CONVERT(VARCHAR(36), NEWID());\nSET @EventId = CONVERT(VARCHAR(36), NEWID());\nINSERT INTO ctl.PL_Ingest_Logs (EventId, RunId, PipelineRunId, DatasetId, AttemptNumber, EventType, EventTimeUtc, SourceType, SourceSystem, SourceSchema, SourceTable, TargetSchema, TargetTable, LoadType)\nVALUES (@EventId, @RunId, @PipelineRunId, @DatasetId, @AttemptNumber, 'STARTED', SYSUTCDATETIME(), @SourceType, @SourceSystem, @SourceSchema, @SourceTable, @TargetSchema, @TargetTable, @LoadType);\nSELECT @RunId AS RunId;",
+                      "value": "DECLARE @RunId VARCHAR(36);\nDECLARE @EventId VARCHAR(36);\nSET @RunId = CONVERT(VARCHAR(36), NEWID());\nSET @EventId = CONVERT(VARCHAR(36), NEWID());\nINSERT INTO ctl.IngestionLogs\n(\n    EventId,\n    RunId,\n    PipelineRunId,\n    DatasetId,\n    AttemptNumber,\n    EventType,\n    EventTimeUtc,\n    SourceType,\n    SourceSystem,\n    SourceSchema,\n    SourceTable,\n    TargetSchema,\n    TargetTable,\n    LoadType\n)\nVALUES\n(\n    @EventId,\n    @RunId,\n    @PipelineRunId,\n    @DatasetId,\n    @AttemptNumber,\n    'STARTED',\n    SYSUTCDATETIME(),\n    @SourceType,\n    @SourceSystem,\n    @SourceSchema,\n    @SourceTable,\n    @TargetSchema,\n    @TargetTable,\n    @LoadType\n);\nSELECT @RunId AS RunId;",
                       "type": "Expression"
                     }
                   }
@@ -207,7 +207,7 @@
                 "source": {
                   "type": "OracleSource",
                   "oracleReaderQuery": {
-                    "value": "@if(empty(item().SourceQuery),concat('SELECT * FROM ',item().SourceSchema,'.',item().SourceTable),item().SourceQuery)",
+                    "value": "@if(\n    empty(item().SourceQuery),\n    concat(\n        'SELECT * FROM ',\n        item().SourceSchema,\n        '.',\n        item().SourceTable),\n        item().SourceQuery\n    )",
                     "type": "Expression"
                   },
                   "partitionOption": "None",
@@ -357,7 +357,7 @@
                     ],
                     "type": "NonQuery",
                     "text": {
-                      "value": "INSERT INTO ctl.PL_Ingest_Logs (EventId, RunId, PipelineRunId, DatasetId, AttemptNumber, EventType, EventTimeUtc, RowsRead, RowsWritten) VALUES (CONVERT(VARCHAR(36), NEWID()), @RunId, @PipelineRunId, @DatasetId, @AttemptNumber, 'SUCCEEDED', SYSUTCDATETIME(), @RowsRead, @RowsWritten);",
+                      "value": "INSERT INTO ctl.IngestionLogs\n\n(\n\n    EventId,\n\n    RunId,\n\n    PipelineRunId,\n\n    DatasetId,\n\n    AttemptNumber,\n\n    EventType,\n\n    EventTimeUtc,\n\n    RowsRead,\n\n    RowsWritten\n\n)\n\nVALUES\n\n(\n\n    CONVERT(VARCHAR(36), NEWID()),\n\n    @RunId,\n\n    @PipelineRunId,\n\n    @DatasetId,\n\n    @AttemptNumber,\n\n    'SUCCEEDED',\n\n    SYSUTCDATETIME(),\n\n    @RowsRead,\n\n    @RowsWritten\n\n);",
                       "type": "Expression"
                     }
                   }
@@ -453,7 +453,7 @@
                     ],
                     "type": "NonQuery",
                     "text": {
-                      "value": "INSERT INTO ctl.PL_Ingest_Logs (EventId, RunId, PipelineRunId, DatasetId, AttemptNumber, EventType, EventTimeUtc, ErrorCode, ErrorMessage) VALUES (CONVERT(VARCHAR(36), NEWID()), @RunId, @PipelineRunId, @DatasetId, @AttemptNumber, 'FAILED', SYSUTCDATETIME(), LEFT(@ErrorCode, 200), LEFT(@ErrorMessage, 4000));",
+                      "value": "INSERT INTO ctl.IngestionLogs\r\n(\r\n    EventId,\r\n    RunId,\r\n    PipelineRunId,\r\n    DatasetId,\r\n    AttemptNumber,\r\n    EventType,\r\n    EventTimeUtc,\r\n    ErrorCode,\r\n    ErrorMessage\r\n)\r\nVALUES\r\n(\r\n    CONVERT(VARCHAR(36),\r\n    NEWID()),\r\n    @RunId,\r\n    @PipelineRunId,\r\n    @DatasetId,\r\n    @AttemptNumber,\r\n    'FAILED',\r\n    SYSUTCDATETIME(),\r\n    LEFT(@ErrorCode, 200),\r\n    LEFT(@ErrorMessage, 4000)\r\n);",
                       "type": "Expression"
                     }
                   }
