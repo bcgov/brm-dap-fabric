@@ -1,4 +1,4 @@
-CREATE TABLE [ctl].[PL_Ingest_Logs] (
+CREATE TABLE [ctl].[IngestionLogs] (
     [EventId]        VARCHAR (36)   NOT NULL,
     [RunId]          VARCHAR (36)   NOT NULL,
     [PipelineRunId]  VARCHAR (36)   NOT NULL,

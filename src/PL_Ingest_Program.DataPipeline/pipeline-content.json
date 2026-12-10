@@ -1,0 +1,149 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "Lookup",
+        "typeProperties": {
+          "source": {
+            "type": "DataWarehouseSource",
+            "sqlReaderQuery": {
+              "value": "@concat(\n    'SELECT DISTINCT UPPER(sc.SourceType) AS SourceType FROM ctl.Program p\n    INNER JOIN ctl.ProgramSourceObject pso ON pso.ProgramId = p.ProgramId\n    INNER JOIN ctl.SourceObject so ON so.SourceObjectId = pso.SourceObjectId\n    INNER JOIN ctl.SourceConnection sc ON sc.SourceId = so.SourceId\n    INNER JOIN ctl.ConnectionEnvironment ce ON ce.ConnectionKey = sc.ConnectionKey\n    WHERE p.ProgramId = ',string(pipeline().parameters.pProgramId),'\n    AND p.IsEnabled = 1\n    AND pso.IsEnabled = 1\n    AND so.IsEnabled = 1\n    AND sc.IsEnabled = 1\n    AND ce.IsEnabled = 1\n    AND ce.Environment = ''',\n    pipeline().libraryVariables.VL_Ingestion_Platform_Environment,\n    ''''\n)",
+              "type": "Expression"
+            },
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00"
+          },
+          "datasetSettings": {
+            "type": "DataWarehouseTable",
+            "schema": [],
+            "linkedService": {
+              "name": "a1eae298_f331_4690_ba04_5919aedf847f",
+              "properties": {
+                "type": "DataWarehouse",
+                "typeProperties": {
+                  "artifactId": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouse.itemId",
+                  "endpoint": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouseSqlEndpoint",
+                  "workspaceId": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouse.workspaceId"
+                },
+                "annotations": []
+              }
+            },
+            "annotations": []
+          },
+          "firstRowOnly": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Get Program Source Types",
+        "dependsOn": []
+      },
+      {
+        "type": "ForEach",
+        "typeProperties": {
+          "isSequential": false,
+          "items": {
+            "value": "@activity('Get Program Source Types').output.value",
+            "type": "Expression"
+          },
+          "activities": [
+            {
+              "type": "Switch",
+              "typeProperties": {
+                "on": {
+                  "value": "@item().SourceType",
+                  "type": "Expression"
+                },
+                "cases": [
+                  {
+                    "value": "ORACLE",
+                    "activities": [
+                      {
+                        "type": "InvokePipeline",
+                        "typeProperties": {
+                          "parameters": {
+                            "pProgramId": {
+                              "value": "@pipeline().parameters.pProgramId",
+                              "type": "Expression"
+                            }
+                          },
+                          "waitOnCompletion": true,
+                          "workspaceId": "00000000-0000-0000-0000-000000000000",
+                          "pipelineId": "3645e171-cea3-9961-43de-ca06e31169e0",
+                          "operationType": "InvokeFabricPipeline"
+                        },
+                        "externalReferences": {
+                          "connection": "8bd3f226-520d-4e28-9878-195f527a6fb9"
+                        },
+                        "policy": {
+                          "timeout": "0.12:00:00",
+                          "retry": 0,
+                          "retryIntervalInSeconds": 30,
+                          "secureInput": false,
+                          "secureOutput": false
+                        },
+                        "name": "Invoke Oracle Pipeline",
+                        "dependsOn": []
+                      }
+                    ]
+                  }
+                ],
+                "defaultActivities": [
+                  {
+                    "type": "Fail",
+                    "typeProperties": {
+                      "message": {
+                        "value": "@concat('No connector pipeline configured for SourceType: ',item().SourceType)",
+                        "type": "Expression"
+                      },
+                      "errorCode": "UNSUPPORTED_SOURCE_TYPE"
+                    },
+                    "name": "Unsupported Source Type_copy1",
+                    "dependsOn": []
+                  }
+                ]
+              },
+              "name": "Route Source Type",
+              "dependsOn": []
+            }
+          ]
+        },
+        "name": "ForEach Source Type",
+        "dependsOn": [
+          {
+            "activity": "Get Program Source Types",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      }
+    ],
+    "parameters": {
+      "pProgramId": {
+        "type": "string"
+      }
+    },
+    "libraryVariables": {
+      "VL_Ingestion_Platform_ControlWarehouse": {
+        "type": "Object",
+        "variableName": "ControlWarehouse",
+        "libraryName": "VL_Ingestion_Platform"
+      },
+      "VL_Ingestion_Platform_ControlWarehouseSqlEndpoint": {
+        "type": "String",
+        "variableName": "ControlWarehouseSqlEndpoint",
+        "libraryName": "VL_Ingestion_Platform"
+      },
+      "VL_Ingestion_Platform_Environment": {
+        "type": "String",
+        "variableName": "Environment",
+        "libraryName": "VL_Ingestion_Platform"
+      }
+    }
+  }
+}

@@ -2,16 +2,35 @@
   "properties": {
     "activities": [
       {
-        "type": "InvokePipeline",
+        "type": "Lookup",
         "typeProperties": {
-          "parameters": {},
-          "waitOnCompletion": true,
-          "workspaceId": "00000000-0000-0000-0000-000000000000",
-          "pipelineId": "3645e171-cea3-9961-43de-ca06e31169e0",
-          "operationType": "InvokeFabricPipeline"
-        },
-        "externalReferences": {
-          "connection": "8bd3f226-520d-4e28-9878-195f527a6fb9"
+          "source": {
+            "type": "DataWarehouseSource",
+            "sqlReaderQuery": {
+              "value": "SELECT\n    ProgramId,\n    ProgramName\nFROM ctl.Program\nWHERE IsEnabled = 1;",
+              "type": "Expression"
+            },
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00"
+          },
+          "datasetSettings": {
+            "type": "DataWarehouseTable",
+            "schema": [],
+            "linkedService": {
+              "name": "a1eae298_f331_4690_ba04_5919aedf847f",
+              "properties": {
+                "type": "DataWarehouse",
+                "typeProperties": {
+                  "artifactId": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouse.itemId",
+                  "endpoint": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouseSqlEndpoint",
+                  "workspaceId": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouse.workspaceId"
+                },
+                "annotations": []
+              }
+            },
+            "annotations": []
+          },
+          "firstRowOnly": false
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -20,9 +39,69 @@
           "secureInput": false,
           "secureOutput": false
         },
-        "name": "Invoke Oracle",
+        "name": "Get Enabled Programs",
         "dependsOn": []
+      },
+      {
+        "type": "ForEach",
+        "typeProperties": {
+          "isSequential": false,
+          "items": {
+            "value": "@activity('Get Enabled Programs').output.value",
+            "type": "Expression"
+          },
+          "activities": [
+            {
+              "type": "InvokePipeline",
+              "typeProperties": {
+                "parameters": {
+                  "pProgramId": {
+                    "value": "@item().ProgramId",
+                    "type": "Expression"
+                  }
+                },
+                "waitOnCompletion": true,
+                "workspaceId": "00000000-0000-0000-0000-000000000000",
+                "pipelineId": "cd7a62c4-4a43-999d-4863-dcc58a1aacd7",
+                "operationType": "InvokeFabricPipeline"
+              },
+              "externalReferences": {
+                "connection": "8bd3f226-520d-4e28-9878-195f527a6fb9"
+              },
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Invoke Program Pipeline",
+              "dependsOn": []
+            }
+          ]
+        },
+        "name": "Invoke all Program Pipelines",
+        "dependsOn": [
+          {
+            "activity": "Get Enabled Programs",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
       }
-    ]
+    ],
+    "libraryVariables": {
+      "VL_Ingestion_Platform_ControlWarehouseSqlEndpoint": {
+        "type": "String",
+        "variableName": "ControlWarehouseSqlEndpoint",
+        "libraryName": "VL_Ingestion_Platform"
+      },
+      "VL_Ingestion_Platform_ControlWarehouse": {
+        "type": "Object",
+        "variableName": "ControlWarehouse",
+        "libraryName": "VL_Ingestion_Platform"
+      }
+    }
   }
 }

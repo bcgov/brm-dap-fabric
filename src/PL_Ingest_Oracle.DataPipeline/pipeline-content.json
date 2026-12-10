@@ -2,7 +2,7 @@
   "properties": {
     "activities": [
       {
-        "name": "Get ingestion configuration",
+        "name": "Get Program Objects",
         "type": "Lookup",
         "dependsOn": [],
         "policy": {
@@ -15,7 +15,10 @@
         "typeProperties": {
           "source": {
             "type": "DataWarehouseSource",
-            "sqlReaderQuery": "SELECT *\nFROM ctl.PL_Ingest_Config_Oracle\nWHERE IsEnabled = 1\nORDER BY LoadOrder;",
+            "sqlReaderQuery": {
+              "value": "@concat(\n'\n    SELECT \n        p.ProgramId,\n        p.ProgramName,\n        pso.ProgramSourceObjectId,\n        pso.TargetSchema,\n        pso.TargetTable,\n        so.SourceObjectId,\n        so.SourceSchema,\n        so.SourceTable,\n        so.SourceQuery,\n        so.LoadType,\n        so.WatermarkColumn,\n        sc.SourceId,\n        sc.SourceName,\n        sc.SourceType,\n        sc.DatabaseName,\n        sc.ConnectionKey,\n        ce.FabricConnectionId\n    FROM ctl.Program p\n    INNER JOIN ctl.ProgramSourceObject pso ON pso.ProgramId = p.ProgramId\n    INNER JOIN ctl.SourceObject so ON pso.SourceObjectId = so.SourceObjectId\n    INNER JOIN ctl.SourceConnection sc ON so.SourceId = sc.SourceId\n    INNER JOIN ctl.ConnectionEnvironment ce ON sc.ConnectionKey = ce.ConnectionKey\n    WHERE p.ProgramId = ',\n    string(pipeline().parameters.pProgramId),\n    '\n        AND p.IsEnabled = 1\n        AND pso.IsEnabled = 1\n        AND so.IsEnabled = 1\n        AND sc.IsEnabled = 1\n        AND ce.IsEnabled = 1\n        AND UPPER(sc.SourceType) = ''ORACLE''\n        AND ce.Environment = ''',\n        pipeline().libraryVariables.VL_Ingestion_Platform_Environment,\n    ''''\n)",
+              "type": "Expression"
+            },
             "queryTimeout": "02:00:00",
             "partitionOption": "None"
           },
@@ -23,7 +26,7 @@
           "datasetSettings": {
             "annotations": [],
             "linkedService": {
-              "name": "48f16b6f_be17_4978_b9c0_94e15526c454",
+              "name": "a1eae298_f331_4690_ba04_5919aedf847f",
               "properties": {
                 "annotations": [],
                 "type": "DataWarehouse",
@@ -41,11 +44,11 @@
         }
       },
       {
-        "name": "ForEach1",
+        "name": "ForEach Oracle Object",
         "type": "ForEach",
         "dependsOn": [
           {
-            "activity": "Get ingestion configuration",
+            "activity": "Get Program Objects",
             "dependencyConditions": [
               "Succeeded"
             ]
@@ -53,10 +56,133 @@
         ],
         "typeProperties": {
           "items": {
-            "value": "@activity('Get ingestion configuration').output.value",
+            "value": "@activity('Get Program Objects').output.value",
             "type": "Expression"
           },
+          "isSequential": true,
           "activities": [
+            {
+              "name": "Log Run Start",
+              "type": "Script",
+              "dependsOn": [],
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureOutput": false,
+                "secureInput": false
+              },
+              "linkedService": {
+                "name": "a1eae298_f331_4690_ba04_5919aedf847f",
+                "properties": {
+                  "annotations": [],
+                  "type": "DataWarehouse",
+                  "typeProperties": {
+                    "endpoint": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouseSqlEndpoint",
+                    "artifactId": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouse.itemId",
+                    "workspaceId": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouse.workspaceId"
+                  }
+                }
+              },
+              "typeProperties": {
+                "scripts": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "PipelineRunId",
+                        "type": "String",
+                        "value": {
+                          "value": "@pipeline().RunId",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "DatasetId",
+                        "type": "Int64",
+                        "value": {
+                          "value": "@item().ProgramSourceObjectId",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "AttemptNumber",
+                        "type": "Int16",
+                        "value": "1",
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "SourceType",
+                        "type": "String",
+                        "value": "ORACLE",
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "SourceSystem",
+                        "type": "String",
+                        "value": {
+                          "value": "@item().SourceName",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "SourceSchema",
+                        "type": "String",
+                        "value": {
+                          "value": "@item().SourceSchema",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "SourceTable",
+                        "type": "String",
+                        "value": {
+                          "value": "@item().SourceTable",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "TargetSchema",
+                        "type": "String",
+                        "value": {
+                          "value": "@item().TargetSchema",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "TargetTable",
+                        "type": "String",
+                        "value": {
+                          "value": "@item().TargetTable",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "LoadType",
+                        "type": "String",
+                        "value": {
+                          "value": "@if(empty(item().LoadType),'FULL',item().LoadType)",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      }
+                    ],
+                    "type": "Query",
+                    "text": {
+                      "value": "DECLARE @RunId VARCHAR(36);\nDECLARE @EventId VARCHAR(36);\nSET @RunId = CONVERT(VARCHAR(36), NEWID());\nSET @EventId = CONVERT(VARCHAR(36), NEWID());\nINSERT INTO ctl.IngestionLogs\n(\n    EventId,\n    RunId,\n    PipelineRunId,\n    DatasetId,\n    AttemptNumber,\n    EventType,\n    EventTimeUtc,\n    SourceType,\n    SourceSystem,\n    SourceSchema,\n    SourceTable,\n    TargetSchema,\n    TargetTable,\n    LoadType\n)\nVALUES\n(\n    @EventId,\n    @RunId,\n    @PipelineRunId,\n    @DatasetId,\n    @AttemptNumber,\n    'STARTED',\n    SYSUTCDATETIME(),\n    @SourceType,\n    @SourceSystem,\n    @SourceSchema,\n    @SourceTable,\n    @TargetSchema,\n    @TargetTable,\n    @LoadType\n);\nSELECT @RunId AS RunId;",
+                      "type": "Expression"
+                    }
+                  }
+                ],
+                "scriptBlockExecutionTimeout": "02:00:00"
+              }
+            },
             {
               "name": "Copy data",
               "type": "Copy",
@@ -81,7 +207,7 @@
                 "source": {
                   "type": "OracleSource",
                   "oracleReaderQuery": {
-                    "value": "@item().SourceQuery",
+                    "value": "@if(\n    empty(item().SourceQuery),\n    concat(\n        'SELECT * FROM ',\n        item().SourceSchema,\n        '.',\n        item().SourceTable),\n        item().SourceQuery\n    )",
                     "type": "Expression"
                   },
                   "partitionOption": "None",
@@ -94,7 +220,7 @@
                     "schema": [],
                     "typeProperties": {},
                     "externalReferences": {
-                      "connection": "@pipeline().libraryVariables.VL_Ingestion_Platform_OracleConnection"
+                      "connection": "@item().FabricConnectionId"
                     }
                   }
                 },
@@ -144,129 +270,6 @@
               }
             },
             {
-              "name": "Log Run Start",
-              "description": "Logs start of copy job in run table",
-              "type": "Script",
-              "dependsOn": [],
-              "policy": {
-                "timeout": "0.12:00:00",
-                "retry": 0,
-                "retryIntervalInSeconds": 30,
-                "secureOutput": false,
-                "secureInput": false
-              },
-              "linkedService": {
-                "name": "a1eae298_f331_4690_ba04_5919aedf847f",
-                "properties": {
-                  "annotations": [],
-                  "type": "DataWarehouse",
-                  "typeProperties": {
-                    "endpoint": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouseSqlEndpoint",
-                    "artifactId": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouse.itemId",
-                    "workspaceId": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouse.workspaceId"
-                  }
-                }
-              },
-              "typeProperties": {
-                "scripts": [
-                  {
-                    "parameters": [
-                      {
-                        "name": "PipelineRunId",
-                        "type": "String",
-                        "value": {
-                          "value": "@pipeline().RunId",
-                          "type": "Expression"
-                        },
-                        "direction": "Input"
-                      },
-                      {
-                        "name": "DatasetId",
-                        "type": "Int64",
-                        "value": {
-                          "value": "@item().DatasetId",
-                          "type": "Expression"
-                        },
-                        "direction": "Input"
-                      },
-                      {
-                        "name": "AttemptNumber",
-                        "type": "Int16",
-                        "value": "1",
-                        "direction": "Input"
-                      },
-                      {
-                        "name": "SourceType",
-                        "type": "String",
-                        "value": "ORACLE",
-                        "direction": "Input"
-                      },
-                      {
-                        "name": "SourceSystem",
-                        "type": "String",
-                        "value": {
-                          "value": "@item().SourceSystem",
-                          "type": "Expression"
-                        },
-                        "direction": "Input"
-                      },
-                      {
-                        "name": "SourceSchema",
-                        "type": "String",
-                        "value": {
-                          "value": "@item().SourceSchema",
-                          "type": "Expression"
-                        },
-                        "direction": "Input"
-                      },
-                      {
-                        "name": "SourceTable",
-                        "type": "String",
-                        "value": {
-                          "value": "@item().SourceTable",
-                          "type": "Expression"
-                        },
-                        "direction": "Input"
-                      },
-                      {
-                        "name": "TargetSchema",
-                        "type": "String",
-                        "value": {
-                          "value": "@item().TargetSchema",
-                          "type": "Expression"
-                        },
-                        "direction": "Input"
-                      },
-                      {
-                        "name": "TargetTable",
-                        "type": "String",
-                        "value": {
-                          "value": "@item().TargetTable",
-                          "type": "Expression"
-                        },
-                        "direction": "Input"
-                      },
-                      {
-                        "name": "LoadType",
-                        "type": "String",
-                        "value": {
-                          "value": "@item().LoadType",
-                          "type": "Expression"
-                        },
-                        "direction": "Input"
-                      }
-                    ],
-                    "type": "Query",
-                    "text": {
-                      "value": "DECLARE @RunId VARCHAR(36);\nDECLARE @EventId VARCHAR(36);\nSET @RunId = CONVERT(VARCHAR(36), NEWID());\nSET @EventId = CONVERT(VARCHAR(36), NEWID());\nINSERT INTO ctl.PL_Ingest_Logs\n(\n    EventId,\n    RunId,\n    PipelineRunId,\n    DatasetId,\n    AttemptNumber,\n    EventType,\n    EventTimeUtc,\n    SourceType,\n    SourceSystem,\n    SourceSchema,\n    SourceTable,\n    TargetSchema,\n    TargetTable,\n    LoadType\n)\nVALUES\n(\n    @EventId,\n    @RunId,\n    @PipelineRunId,\n    @DatasetId,\n    @AttemptNumber,\n    'STARTED',\n    SYSUTCDATETIME(),\n    @SourceType,\n    @SourceSystem,\n    @SourceSchema,\n    @SourceTable,\n    @TargetSchema,\n    @TargetTable,\n    @LoadType\n);\nSELECT @RunId AS RunId;",
-                      "type": "Expression"
-                    }
-                  }
-                ],
-                "scriptBlockExecutionTimeout": "02:00:00"
-              }
-            },
-            {
               "name": "Log Run Success",
               "type": "Script",
               "dependsOn": [
@@ -282,9 +285,7 @@
                 "retry": 5,
                 "retryIntervalInSeconds": 30,
                 "secureOutput": false,
-                "secureInput": false,
-                "exponentialRetry": true,
-                "maxRetryIntervalInSeconds": 3600
+                "secureInput": false
               },
               "linkedService": {
                 "name": "10aec1d1_4a84_4eeb_b948_3420e5c583ba",
@@ -346,14 +347,17 @@
                       },
                       {
                         "name": "DatasetId",
-                        "type": "String",
-                        "value": "@item().DatasetId",
+                        "type": "Int64",
+                        "value": {
+                          "value": "@item().ProgramSourceObjectId",
+                          "type": "Expression"
+                        },
                         "direction": "Input"
                       }
                     ],
                     "type": "NonQuery",
                     "text": {
-                      "value": "INSERT INTO ctl.PL_Ingest_Logs\n(\n    EventId,\n    RunId,\n    PipelineRunId,\n    DatasetId,\n    AttemptNumber,\n    EventType,\n    EventTimeUtc,\n    RowsRead,\n    RowsWritten\n)\nVALUES\n(\n    CONVERT(VARCHAR(36), NEWID()),\n    @RunId,\n    @PipelineRunId,\n    @DatasetId,\n    @AttemptNumber,\n    'SUCCEEDED',\n    SYSUTCDATETIME(),\n    @RowsRead,\n    @RowsWritten\n);",
+                      "value": "INSERT INTO ctl.IngestionLogs\n\n(\n\n    EventId,\n\n    RunId,\n\n    PipelineRunId,\n\n    DatasetId,\n\n    AttemptNumber,\n\n    EventType,\n\n    EventTimeUtc,\n\n    RowsRead,\n\n    RowsWritten\n\n)\n\nVALUES\n\n(\n\n    CONVERT(VARCHAR(36), NEWID()),\n\n    @RunId,\n\n    @PipelineRunId,\n\n    @DatasetId,\n\n    @AttemptNumber,\n\n    'SUCCEEDED',\n\n    SYSUTCDATETIME(),\n\n    @RowsRead,\n\n    @RowsWritten\n\n);",
                       "type": "Expression"
                     }
                   }
@@ -377,9 +381,7 @@
                 "retry": 5,
                 "retryIntervalInSeconds": 30,
                 "secureOutput": false,
-                "secureInput": false,
-                "exponentialRetry": true,
-                "maxRetryIntervalInSeconds": 3600
+                "secureInput": false
               },
               "linkedService": {
                 "name": "10aec1d1_4a84_4eeb_b948_3420e5c583ba",
@@ -427,7 +429,10 @@
                       {
                         "name": "PipelineRunId",
                         "type": "String",
-                        "value": "@pipeline().RunId",
+                        "value": {
+                          "value": "@pipeline().RunId",
+                          "type": "Expression"
+                        },
                         "direction": "Input"
                       },
                       {
@@ -438,14 +443,17 @@
                       },
                       {
                         "name": "DatasetId",
-                        "type": "String",
-                        "value": "@item().DatasetId",
+                        "type": "Int64",
+                        "value": {
+                          "value": "@item().ProgramSourceObjectId",
+                          "type": "Expression"
+                        },
                         "direction": "Input"
                       }
                     ],
                     "type": "NonQuery",
                     "text": {
-                      "value": "INSERT INTO ctl.PL_Ingest_Logs\n(\n    EventId,\n    RunId,\n    PipelineRunId,\n    DatasetId,\n    AttemptNumber,\n    EventType,\n    EventTimeUtc,\n    ErrorCode,\n    ErrorMessage\n)\nVALUES\n(\n    CONVERT(VARCHAR(36), NEWID()),\n    @RunId,\n    @PipelineRunId,\n    @DatasetId,\n    @AttemptNumber,\n    'FAILED',\n    SYSUTCDATETIME(),\n    LEFT(@ErrorCode, 200),\n    LEFT(@ErrorMessage, 4000)\n);",
+                      "value": "INSERT INTO ctl.IngestionLogs\r\n(\r\n    EventId,\r\n    RunId,\r\n    PipelineRunId,\r\n    DatasetId,\r\n    AttemptNumber,\r\n    EventType,\r\n    EventTimeUtc,\r\n    ErrorCode,\r\n    ErrorMessage\r\n)\r\nVALUES\r\n(\r\n    CONVERT(VARCHAR(36),\r\n    NEWID()),\r\n    @RunId,\r\n    @PipelineRunId,\r\n    @DatasetId,\r\n    @AttemptNumber,\r\n    'FAILED',\r\n    SYSUTCDATETIME(),\r\n    LEFT(@ErrorCode, 200),\r\n    LEFT(@ErrorMessage, 4000)\r\n);",
                       "type": "Expression"
                     }
                   }
@@ -466,7 +474,7 @@
               ],
               "typeProperties": {
                 "message": {
-                  "value": "@concat(\n    'Oracle ingestion failed for ',\n    item().SourceSystem,\n    '.',\n    item().SourceSchema,\n    '.',\n    item().SourceTable,\n    ' (DatasetId ',\n    string(item().DatasetId),\n    '): ',\n    activity('Copy data').error.message\n)",
+                  "value": "@concat('Oracle ingestion failed for ',item().SourceName,'.',item().SourceSchema,'.',item().SourceTable,' (ProgramSourceObjectId ',string(item().ProgramSourceObjectId),'): ',activity('Copy data').error.message)",
                   "type": "Expression"
                 },
                 "errorCode": {
@@ -479,12 +487,12 @@
         }
       }
     ],
+    "parameters": {
+      "pProgramId": {
+        "type": "string"
+      }
+    },
     "libraryVariables": {
-      "VL_Ingestion_Platform_OracleConnection": {
-        "type": "String",
-        "variableName": "OracleConnection",
-        "libraryName": "VL_Ingestion_Platform"
-      },
       "VL_Ingestion_Platform_BronzeLakehouse": {
         "type": "Object",
         "variableName": "BronzeLakehouse",
