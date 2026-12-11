@@ -1,0 +1,515 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "name": "Get Program Objects",
+        "type": "Lookup",
+        "dependsOn": [],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "source": {
+            "type": "DataWarehouseSource",
+            "sqlReaderQuery": {
+              "value": "@concat('SELECT p.ProgramId, p.ProgramName, pso.ProgramSourceObjectId, pso.TargetSchema, pso.TargetTable, so.SourceObjectId, so.SourceSchema, so.SourceTable, so.SourceQuery, so.LoadType, so.WatermarkColumn, sc.SourceId, sc.SourceName, sc.SourceType, sc.DatabaseName, sc.ConnectionKey, ce.FabricConnectionId FROM ctl.Program p INNER JOIN ctl.ProgramSourceObject pso ON pso.ProgramId = p.ProgramId INNER JOIN ctl.SourceObject so ON pso.SourceObjectId = so.SourceObjectId INNER JOIN ctl.SourceConnection sc ON so.SourceId = sc.SourceId INNER JOIN ctl.ConnectionEnvironment ce ON sc.ConnectionKey = ce.ConnectionKey WHERE p.ProgramId = ',string(pipeline().parameters.pProgramId),' AND p.IsEnabled = 1 AND pso.IsEnabled = 1 AND so.IsEnabled = 1 AND sc.IsEnabled = 1 AND ce.IsEnabled = 1 AND UPPER(sc.SourceType) = ''POSTGRESQL'' AND ce.Environment = ''',pipeline().libraryVariables.VL_Ingestion_Platform_Environment,'''')",
+              "type": "Expression"
+            },
+            "queryTimeout": "02:00:00",
+            "partitionOption": "None"
+          },
+          "firstRowOnly": false,
+          "datasetSettings": {
+            "annotations": [],
+            "linkedService": {
+              "name": "a1eae298_f331_4690_ba04_5919aedf847f",
+              "properties": {
+                "annotations": [],
+                "type": "DataWarehouse",
+                "typeProperties": {
+                  "endpoint": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouseSqlEndpoint",
+                  "artifactId": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouse.itemId",
+                  "workspaceId": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouse.workspaceId"
+                }
+              }
+            },
+            "type": "DataWarehouseTable",
+            "schema": [],
+            "typeProperties": {}
+          }
+        }
+      },
+      {
+        "name": "ForEach PostgreSQL Object",
+        "type": "ForEach",
+        "dependsOn": [
+          {
+            "activity": "Get Program Objects",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "items": {
+            "value": "@activity('Get Program Objects').output.value",
+            "type": "Expression"
+          },
+          "isSequential": true,
+          "activities": [
+            {
+              "name": "Log Run Start",
+              "type": "Script",
+              "dependsOn": [],
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureOutput": false,
+                "secureInput": false
+              },
+              "linkedService": {
+                "name": "a1eae298_f331_4690_ba04_5919aedf847f",
+                "properties": {
+                  "annotations": [],
+                  "type": "DataWarehouse",
+                  "typeProperties": {
+                    "endpoint": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouseSqlEndpoint",
+                    "artifactId": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouse.itemId",
+                    "workspaceId": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouse.workspaceId"
+                  }
+                }
+              },
+              "typeProperties": {
+                "scripts": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "PipelineRunId",
+                        "type": "String",
+                        "value": {
+                          "value": "@pipeline().RunId",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "DatasetId",
+                        "type": "Int64",
+                        "value": {
+                          "value": "@item().ProgramSourceObjectId",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "AttemptNumber",
+                        "type": "Int16",
+                        "value": "1",
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "SourceType",
+                        "type": "String",
+                        "value": "POSTGRESQL",
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "SourceSystem",
+                        "type": "String",
+                        "value": {
+                          "value": "@item().SourceName",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "SourceSchema",
+                        "type": "String",
+                        "value": {
+                          "value": "@item().SourceSchema",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "SourceTable",
+                        "type": "String",
+                        "value": {
+                          "value": "@item().SourceTable",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "TargetSchema",
+                        "type": "String",
+                        "value": {
+                          "value": "@item().TargetSchema",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "TargetTable",
+                        "type": "String",
+                        "value": {
+                          "value": "@item().TargetTable",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "LoadType",
+                        "type": "String",
+                        "value": {
+                          "value": "@if(empty(item().LoadType),'FULL',item().LoadType)",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      }
+                    ],
+                    "type": "Query",
+                    "text": {
+                      "value": "DECLARE @RunId VARCHAR(36);\nDECLARE @EventId VARCHAR(36);\nSET @RunId = CONVERT(VARCHAR(36), NEWID());\nSET @EventId = CONVERT(VARCHAR(36), NEWID());\nINSERT INTO ctl.IngestionLogs (EventId, RunId, PipelineRunId, DatasetId, AttemptNumber, EventType, EventTimeUtc, SourceType, SourceSystem, SourceSchema, SourceTable, TargetSchema, TargetTable, LoadType)\nVALUES (@EventId, @RunId, @PipelineRunId, @DatasetId, @AttemptNumber, 'STARTED', SYSUTCDATETIME(), @SourceType, @SourceSystem, @SourceSchema, @SourceTable, @TargetSchema, @TargetTable, @LoadType);\nSELECT @RunId AS RunId;",
+                      "type": "Expression"
+                    }
+                  }
+                ],
+                "scriptBlockExecutionTimeout": "02:00:00"
+              }
+            },
+            {
+              "name": "Copy data",
+              "type": "Copy",
+              "dependsOn": [
+                {
+                  "activity": "Log Run Start",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ],
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 3,
+                "retryIntervalInSeconds": 30,
+                "secureOutput": false,
+                "secureInput": false,
+                "exponentialRetry": true,
+                "maxRetryIntervalInSeconds": 3600
+              },
+              "typeProperties": {
+                "source": {
+                  "type": "PostgreSqlSource",
+                  "query": {
+                    "value": "@if(empty(item().SourceQuery),concat('SELECT * FROM ',decodeUriComponent('%22'),replace(item().SourceSchema,decodeUriComponent('%22'),concat(decodeUriComponent('%22'),decodeUriComponent('%22'))),decodeUriComponent('%22'),'.',decodeUriComponent('%22'),replace(item().SourceTable,decodeUriComponent('%22'),concat(decodeUriComponent('%22'),decodeUriComponent('%22'))),decodeUriComponent('%22')),item().SourceQuery)",
+                    "type": "Expression"
+                  },
+                  "queryTimeout": "02:00:00",
+                  "datasetSettings": {
+                    "annotations": [],
+                    "type": "PostgreSqlTable",
+                    "schema": [],
+                    "typeProperties": {},
+                    "externalReferences": {
+                      "connection": "@item().FabricConnectionId"
+                    }
+                  }
+                },
+                "sink": {
+                  "type": "LakehouseTableSink",
+                  "tableActionOption": "OverwriteSchema",
+                  "partitionOption": "None",
+                  "applyVOrder": false,
+                  "enableTimestampNtz": false,
+                  "datasetSettings": {
+                    "annotations": [],
+                    "linkedService": {
+                      "name": "a890b903_7b80_4986_9c18_321bcea9847c",
+                      "properties": {
+                        "annotations": [],
+                        "type": "Lakehouse",
+                        "typeProperties": {
+                          "workspaceId": "@pipeline().libraryVariables.VL_Ingestion_Platform_BronzeLakehouse.workspaceId",
+                          "artifactId": "@pipeline().libraryVariables.VL_Ingestion_Platform_BronzeLakehouse.itemId",
+                          "rootFolder": "Tables"
+                        }
+                      }
+                    },
+                    "type": "LakehouseTable",
+                    "schema": [],
+                    "typeProperties": {
+                      "schema": {
+                        "value": "@item().TargetSchema",
+                        "type": "Expression"
+                      },
+                      "table": {
+                        "value": "@item().TargetTable",
+                        "type": "Expression"
+                      }
+                    }
+                  }
+                },
+                "enableStaging": false,
+                "translator": {
+                  "type": "TabularTranslator",
+                  "typeConversion": true,
+                  "typeConversionSettings": {
+                    "allowDataTruncation": true,
+                    "treatBooleanAsNumber": false
+                  }
+                }
+              }
+            },
+            {
+              "name": "Log Run Success",
+              "type": "Script",
+              "dependsOn": [
+                {
+                  "activity": "Copy data",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ],
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 5,
+                "retryIntervalInSeconds": 30,
+                "secureOutput": false,
+                "secureInput": false
+              },
+              "linkedService": {
+                "name": "10aec1d1_4a84_4eeb_b948_3420e5c583ba",
+                "properties": {
+                  "annotations": [],
+                  "type": "DataWarehouse",
+                  "typeProperties": {
+                    "endpoint": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouseSqlEndpoint",
+                    "artifactId": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouse.itemId",
+                    "workspaceId": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouse.workspaceId"
+                  }
+                }
+              },
+              "typeProperties": {
+                "scripts": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "RunId",
+                        "type": "String",
+                        "value": {
+                          "value": "@activity('Log Run Start').output.resultSets[0].rows[0].RunId",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "RowsRead",
+                        "type": "Int64",
+                        "value": {
+                          "value": "@activity('Copy data').output.rowsRead",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "RowsWritten",
+                        "type": "Int64",
+                        "value": {
+                          "value": "@activity('Copy data').output.rowsCopied",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "PipelineRunId",
+                        "type": "String",
+                        "value": {
+                          "value": "@pipeline().RunId",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "AttemptNumber",
+                        "type": "Int32",
+                        "value": "1",
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "DatasetId",
+                        "type": "Int64",
+                        "value": {
+                          "value": "@item().ProgramSourceObjectId",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      }
+                    ],
+                    "type": "NonQuery",
+                    "text": {
+                      "value": "INSERT INTO ctl.IngestionLogs (EventId, RunId, PipelineRunId, DatasetId, AttemptNumber, EventType, EventTimeUtc, RowsRead, RowsWritten) VALUES (CONVERT(VARCHAR(36), NEWID()), @RunId, @PipelineRunId, @DatasetId, @AttemptNumber, 'SUCCEEDED', SYSUTCDATETIME(), @RowsRead, @RowsWritten);",
+                      "type": "Expression"
+                    }
+                  }
+                ],
+                "scriptBlockExecutionTimeout": "02:00:00"
+              }
+            },
+            {
+              "name": "Log Run Failure",
+              "type": "Script",
+              "dependsOn": [
+                {
+                  "activity": "Copy data",
+                  "dependencyConditions": [
+                    "Failed"
+                  ]
+                }
+              ],
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 5,
+                "retryIntervalInSeconds": 30,
+                "secureOutput": false,
+                "secureInput": false
+              },
+              "linkedService": {
+                "name": "10aec1d1_4a84_4eeb_b948_3420e5c583ba",
+                "properties": {
+                  "annotations": [],
+                  "type": "DataWarehouse",
+                  "typeProperties": {
+                    "endpoint": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouseSqlEndpoint",
+                    "artifactId": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouse.itemId",
+                    "workspaceId": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouse.workspaceId"
+                  }
+                }
+              },
+              "typeProperties": {
+                "scripts": [
+                  {
+                    "parameters": [
+                      {
+                        "name": "RunId",
+                        "type": "String",
+                        "value": {
+                          "value": "@activity('Log Run Start').output.resultSets[0].rows[0].RunId",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "ErrorCode",
+                        "type": "String",
+                        "value": {
+                          "value": "@activity('Copy data').error.errorCode",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "ErrorMessage",
+                        "type": "String",
+                        "value": {
+                          "value": "@activity('Copy data').error.message",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "PipelineRunId",
+                        "type": "String",
+                        "value": {
+                          "value": "@pipeline().RunId",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "AttemptNumber",
+                        "type": "Int32",
+                        "value": "1",
+                        "direction": "Input"
+                      },
+                      {
+                        "name": "DatasetId",
+                        "type": "Int64",
+                        "value": {
+                          "value": "@item().ProgramSourceObjectId",
+                          "type": "Expression"
+                        },
+                        "direction": "Input"
+                      }
+                    ],
+                    "type": "NonQuery",
+                    "text": {
+                      "value": "INSERT INTO ctl.IngestionLogs (EventId, RunId, PipelineRunId, DatasetId, AttemptNumber, EventType, EventTimeUtc, ErrorCode, ErrorMessage) VALUES (CONVERT(VARCHAR(36), NEWID()), @RunId, @PipelineRunId, @DatasetId, @AttemptNumber, 'FAILED', SYSUTCDATETIME(), LEFT(@ErrorCode, 200), LEFT(@ErrorMessage, 4000));",
+                      "type": "Expression"
+                    }
+                  }
+                ],
+                "scriptBlockExecutionTimeout": "02:00:00"
+              }
+            },
+            {
+              "name": "Surface ingestion failure",
+              "type": "Fail",
+              "dependsOn": [
+                {
+                  "activity": "Log Run Failure",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ],
+              "typeProperties": {
+                "message": {
+                  "value": "@concat('PostgreSQL ingestion failed for ',item().SourceName,'.',item().SourceSchema,'.',item().SourceTable,' (ProgramSourceObjectId ',string(item().ProgramSourceObjectId),'): ',activity('Copy data').error.message)",
+                  "type": "Expression"
+                },
+                "errorCode": {
+                  "value": "INGEST_COPY_FAILED",
+                  "type": "Expression"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "parameters": {
+      "pProgramId": {
+        "type": "string"
+      }
+    },
+    "libraryVariables": {
+      "VL_Ingestion_Platform_BronzeLakehouse": {
+        "type": "Object",
+        "variableName": "BronzeLakehouse",
+        "libraryName": "VL_Ingestion_Platform"
+      },
+      "VL_Ingestion_Platform_ControlWarehouse": {
+        "type": "Object",
+        "variableName": "ControlWarehouse",
+        "libraryName": "VL_Ingestion_Platform"
+      },
+      "VL_Ingestion_Platform_ControlWarehouseSqlEndpoint": {
+        "type": "String",
+        "variableName": "ControlWarehouseSqlEndpoint",
+        "libraryName": "VL_Ingestion_Platform"
+      },
+      "VL_Ingestion_Platform_Environment": {
+        "type": "String",
+        "variableName": "Environment",
+        "libraryName": "VL_Ingestion_Platform"
+      }
+    }
+  }
+}
