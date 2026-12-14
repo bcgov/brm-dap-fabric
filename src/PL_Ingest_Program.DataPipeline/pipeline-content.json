@@ -90,6 +90,35 @@
                         "dependsOn": []
                       }
                     ]
+                  },
+                  {
+                    "value": "POSTGRESQL",
+                    "activities": [
+                      {
+                        "type": "InvokePipeline",
+                        "typeProperties": {
+                          "parameters": {
+                            "pProgramId": "@pipeline().parameters.pProgramId"
+                          },
+                          "waitOnCompletion": true,
+                          "workspaceId": "00000000-0000-0000-0000-000000000000",
+                          "pipelineId": "2a3a67d9-0434-8085-4474-5f68aacf8c6b",
+                          "operationType": "InvokeFabricPipeline"
+                        },
+                        "externalReferences": {
+                          "connection": "8bd3f226-520d-4e28-9878-195f527a6fb9"
+                        },
+                        "policy": {
+                          "timeout": "0.12:00:00",
+                          "retry": 0,
+                          "retryIntervalInSeconds": 30,
+                          "secureInput": false,
+                          "secureOutput": false
+                        },
+                        "name": "Invoke Postgres Pipeline",
+                        "dependsOn": []
+                      }
+                    ]
                   }
                 ],
                 "defaultActivities": [
