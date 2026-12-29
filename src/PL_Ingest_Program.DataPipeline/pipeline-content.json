@@ -98,7 +98,10 @@
                         "type": "InvokePipeline",
                         "typeProperties": {
                           "parameters": {
-                            "pProgramId": "@pipeline().parameters.pProgramId"
+                            "pProgramId": {
+                              "value": "@pipeline().parameters.pProgramId",
+                              "type": "Expression"
+                            }
                           },
                           "waitOnCompletion": true,
                           "workspaceId": "00000000-0000-0000-0000-000000000000",
@@ -131,7 +134,7 @@
                       },
                       "errorCode": "UNSUPPORTED_SOURCE_TYPE"
                     },
-                    "name": "Unsupported Source Type_copy1",
+                    "name": "Unsupported Source Type",
                     "dependsOn": []
                   }
                 ]
