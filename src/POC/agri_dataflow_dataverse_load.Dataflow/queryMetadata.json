@@ -1,0 +1,43 @@
+{
+  "formatVersion": "202502",
+  "computeEngineSettings": {},
+  "name": "agri",
+  "queryGroups": [],
+  "documentLocale": "en-US",
+  "gatewayObjectId": "9202c329-259a-4afb-9e62-3999b9341dc1",
+  "queriesMetadata": {
+    "DefaultDestination": {
+      "queryId": "05b67779-3572-4fca-a55f-108b59194375",
+      "queryName": "DefaultDestination",
+      "isHidden": true,
+      "loadEnabled": false
+    },
+    "account": {
+      "queryId": "914fb410-ad12-418d-aa24-b0f8a3e3707a",
+      "queryName": "account",
+      "loadEnabled": false
+    },
+    "contact": {
+      "queryId": "b267bdf0-dd7d-4ade-83c2-56d5c1c37b56",
+      "queryName": "contact",
+      "loadEnabled": false
+    },
+    "product": {
+      "queryId": "c75550ef-0f89-49c6-82e9-f9086239a523",
+      "queryName": "product",
+      "loadEnabled": false
+    }
+  },
+  "connections": [
+    {
+      "path": "Lakehouse",
+      "kind": "Lakehouse",
+      "connectionId": "{\"ClusterId\":\"9202c329-259a-4afb-9e62-3999b9341dc1\",\"DatasourceId\":\"deb9d007-9af1-46ab-ba94-ca54e9005c89\"}"
+    },
+    {
+      "path": "PowerPlatformDataflows",
+      "kind": "PowerPlatformDataflows",
+      "connectionId": "{\"ClusterId\":\"9202c329-259a-4afb-9e62-3999b9341dc1\",\"DatasourceId\":\"3ca9875a-476e-46f9-b470-4b04522829dd\"}"
+    }
+  ]
+}

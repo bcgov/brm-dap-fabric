@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Dataflow",
+    "displayName": "agri_dataflow_dataverse_load"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "8cebb7e3-a2d5-8bcb-48ba-7fc2370e5291"
+  }
+}
