@@ -7,7 +7,7 @@
           "source": {
             "type": "DataWarehouseSource",
             "sqlReaderQuery": {
-              "value": "SELECT\n    LoadGroupId,\n    LoadGroupName\nFROM ctl.LoadGroup\nWHERE IsEnabled = 1;",
+              "value": "SELECT\n    ProgramId,\n    ProgramName\nFROM ctl.Program\nWHERE IsEnabled = 1;",
               "type": "Expression"
             },
             "partitionOption": "None",
@@ -39,7 +39,7 @@
           "secureInput": false,
           "secureOutput": false
         },
-        "name": "Get Enabled Load Groups",
+        "name": "Get Enabled Programs",
         "dependsOn": []
       },
       {
@@ -47,7 +47,7 @@
         "typeProperties": {
           "isSequential": false,
           "items": {
-            "value": "@activity('Get Enabled Load Groups').output.value",
+            "value": "@activity('Get Enabled Programs').output.value",
             "type": "Expression"
           },
           "activities": [
@@ -55,12 +55,8 @@
               "type": "InvokePipeline",
               "typeProperties": {
                 "parameters": {
-                  "pLoadGroupId": {
-                    "value": "@item().LoadGroupId",
-                    "type": "Expression"
-                  },
-                  "pBatchId": {
-                    "value": "@pipeline().RunId",
+                  "pProgramId": {
+                    "value": "@item().ProgramId",
                     "type": "Expression"
                   }
                 },
@@ -79,15 +75,15 @@
                 "secureInput": false,
                 "secureOutput": false
               },
-              "name": "Invoke Load Group Pipeline",
+              "name": "Invoke Program Pipeline",
               "dependsOn": []
             }
           ]
         },
-        "name": "Invoke all Load Group Pipelines",
+        "name": "Invoke all Program Pipelines",
         "dependsOn": [
           {
-            "activity": "Get Enabled Load Groups",
+            "activity": "Get Enabled Programs",
             "dependencyConditions": [
               "Succeeded"
             ]

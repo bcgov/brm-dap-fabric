@@ -8,10 +8,10 @@
       "value": "TEST"
     },
     {
-      "name": "ConnectionMap",
-      "note": "JSON object: ctl.SourceConnection.ConnectionKey -> Fabric connection ID. Keys are case-sensitive.",
-      "type": "String",
-      "value": "{\"CONN_ORACLE_CIRRAS\": \"019e17ce-a189-4b18-bc2b-e19d87c6e405\", \"CONN_OPENSHIFT_UNDERWRITING\": \"b168e293-e353-46e5-b159-39d9ea8c97e4\", \"CONN_OPENSHIFT_CLAIMS\": \"1933e993-f6f5-408e-8fa3-ee4fe2b493c5\"}"
+      "name": "CONN_ORACLE_CIRRAS",
+      "note": "",
+      "type": "Guid",
+      "value": "019e17ce-a189-4b18-bc2b-e19d87c6e405"
     },
     {
       "name": "BronzeLakehouse",
@@ -54,6 +54,18 @@
       "note": "",
       "type": "String",
       "value": "abjnw3ynhwfevmbw2nuf4nm23q-7kb7jf4yrbyehljqlr7cdp74gm.datawarehouse.fabric.microsoft.com"
+    },
+    {
+      "name": "CONN_OPENSHIFT_UNDERWRITING",
+      "note": "",
+      "type": "Guid",
+      "value": "b168e293-e353-46e5-b159-39d9ea8c97e4"
+    },
+    {
+      "name": "CONN_OPENSHIFT_CLAIMS",
+      "note": "",
+      "type": "Guid",
+      "value": "1933e993-f6f5-408e-8fa3-ee4fe2b493c5"
     }
   ]
 }

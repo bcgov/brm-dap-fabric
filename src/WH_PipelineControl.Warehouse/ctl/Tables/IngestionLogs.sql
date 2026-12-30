@@ -18,8 +18,7 @@ CREATE TABLE [ctl].[IngestionLogs] (
     [RowsRead]       BIGINT         NULL,
     [RowsWritten]    BIGINT         NULL,
     [ErrorCode]      VARCHAR (200)  NULL,
-    [ErrorMessage]   VARCHAR (4000) NULL,
-    [BatchId]        VARCHAR (36)   NULL
+    [ErrorMessage]   VARCHAR (4000) NULL
 );
 
 

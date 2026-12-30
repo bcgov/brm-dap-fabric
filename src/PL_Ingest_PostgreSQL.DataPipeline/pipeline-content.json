@@ -2,7 +2,7 @@
   "properties": {
     "activities": [
       {
-        "name": "Get Load Group Objects",
+        "name": "Get Program Objects",
         "type": "Lookup",
         "dependsOn": [],
         "policy": {
@@ -16,7 +16,7 @@
           "source": {
             "type": "DataWarehouseSource",
             "sqlReaderQuery": {
-              "value": "@concat(\n    'SELECT\n        lg.LoadGroupId,\n        lg.LoadGroupName,\n        lgo.LoadGroupObjectId,\n        lgo.TargetSchema,\n        lgo.TargetTable,\n        so.SourceObjectId,\n        so.SourceSchema,\n        so.SourceTable,\n        so.SourceQuery,\n        so.LoadType,\n        so.WatermarkColumn,\n        sc.SourceId,\n        sc.SourceName,\n        sc.SourceType,\n        sc.DatabaseName,\n        sc.ConnectionKey\n    FROM ctl.LoadGroup lg\n    INNER JOIN ctl.LoadGroupObject lgo ON lgo.LoadGroupId = lg.LoadGroupId\n    INNER JOIN ctl.SourceObject so ON so.SourceObjectId = lgo.SourceObjectId\n    INNER JOIN ctl.SourceConnection sc ON sc.SourceId = so.SourceId\n    WHERE lg.LoadGroupId = ',string(pipeline().parameters.pLoadGroupId),'\n        AND lg.IsEnabled = 1\n        AND lgo.IsEnabled = 1\n        AND so.IsEnabled = 1\n        AND sc.IsEnabled = 1\n        AND UPPER(sc.SourceType) = ''POSTGRESQL'''\n)",
+              "value": "@concat('SELECT p.ProgramId, p.ProgramName, pso.ProgramSourceObjectId, pso.TargetSchema, pso.TargetTable, so.SourceObjectId, so.SourceSchema, so.SourceTable, so.SourceQuery, so.LoadType, so.WatermarkColumn, sc.SourceId, sc.SourceName, sc.SourceType, sc.DatabaseName, sc.ConnectionKey, ce.FabricConnectionId FROM ctl.Program p INNER JOIN ctl.ProgramSourceObject pso ON pso.ProgramId = p.ProgramId INNER JOIN ctl.SourceObject so ON pso.SourceObjectId = so.SourceObjectId INNER JOIN ctl.SourceConnection sc ON so.SourceId = sc.SourceId INNER JOIN ctl.ConnectionEnvironment ce ON sc.ConnectionKey = ce.ConnectionKey WHERE p.ProgramId = ',string(pipeline().parameters.pProgramId),' AND p.IsEnabled = 1 AND pso.IsEnabled = 1 AND so.IsEnabled = 1 AND sc.IsEnabled = 1 AND ce.IsEnabled = 1 AND UPPER(sc.SourceType) = ''POSTGRESQL'' AND ce.Environment = ''',pipeline().libraryVariables.VL_Ingestion_Platform_Environment,'''')",
               "type": "Expression"
             },
             "queryTimeout": "02:00:00",
@@ -48,7 +48,7 @@
         "type": "ForEach",
         "dependsOn": [
           {
-            "activity": "Get Load Group Objects",
+            "activity": "Get Program Objects",
             "dependencyConditions": [
               "Succeeded"
             ]
@@ -56,10 +56,10 @@
         ],
         "typeProperties": {
           "items": {
-            "value": "@activity('Get Load Group Objects').output.value",
+            "value": "@activity('Get Program Objects').output.value",
             "type": "Expression"
           },
-          "isSequential": false,
+          "isSequential": true,
           "activities": [
             {
               "name": "Log Run Start",
@@ -101,7 +101,7 @@
                         "name": "DatasetId",
                         "type": "Int64",
                         "value": {
-                          "value": "@item().LoadGroupObjectId",
+                          "value": "@item().ProgramSourceObjectId",
                           "type": "Expression"
                         },
                         "direction": "Input"
@@ -171,20 +171,11 @@
                           "type": "Expression"
                         },
                         "direction": "Input"
-                      },
-                      {
-                        "name": "BatchId",
-                        "type": "String",
-                        "value": {
-                          "value": "@if(empty(pipeline().parameters.pBatchId),pipeline().RunId,pipeline().parameters.pBatchId)",
-                          "type": "Expression"
-                        },
-                        "direction": "Input"
                       }
                     ],
                     "type": "Query",
                     "text": {
-                      "value": "DECLARE @RunId VARCHAR(36);\nDECLARE @EventId VARCHAR(36);\nSET @RunId = CONVERT(VARCHAR(36), NEWID());\nSET @EventId = CONVERT(VARCHAR(36), NEWID());\nINSERT INTO ctl.IngestionLogs (EventId, RunId, PipelineRunId, DatasetId, AttemptNumber, EventType, EventTimeUtc, SourceType, SourceSystem, SourceSchema, SourceTable, TargetSchema, TargetTable, LoadType, BatchId)\nVALUES (@EventId, @RunId, @PipelineRunId, @DatasetId, @AttemptNumber, 'STARTED', SYSUTCDATETIME(), @SourceType, @SourceSystem, @SourceSchema, @SourceTable, @TargetSchema, @TargetTable, @LoadType, @BatchId);\nSELECT @RunId AS RunId;",
+                      "value": "DECLARE @RunId VARCHAR(36);\nDECLARE @EventId VARCHAR(36);\nSET @RunId = CONVERT(VARCHAR(36), NEWID());\nSET @EventId = CONVERT(VARCHAR(36), NEWID());\nINSERT INTO ctl.IngestionLogs (EventId, RunId, PipelineRunId, DatasetId, AttemptNumber, EventType, EventTimeUtc, SourceType, SourceSystem, SourceSchema, SourceTable, TargetSchema, TargetTable, LoadType)\nVALUES (@EventId, @RunId, @PipelineRunId, @DatasetId, @AttemptNumber, 'STARTED', SYSUTCDATETIME(), @SourceType, @SourceSystem, @SourceSchema, @SourceTable, @TargetSchema, @TargetTable, @LoadType);\nSELECT @RunId AS RunId;",
                       "type": "Expression"
                     }
                   }
@@ -226,25 +217,9 @@
                     "schema": [],
                     "typeProperties": {},
                     "externalReferences": {
-                      "connection": "@json(pipeline().libraryVariables.VL_Ingestion_Platform_ConnectionMap)[item().ConnectionKey]"
+                      "connection": "@item().FabricConnectionId"
                     }
-                  },
-                  "additionalColumns": [
-                    {
-                      "name": "_batch_id",
-                      "value": {
-                        "value": "@if(empty(pipeline().parameters.pBatchId),pipeline().RunId,pipeline().parameters.pBatchId)",
-                        "type": "Expression"
-                      }
-                    },
-                    {
-                      "name": "_loaded_at_utc",
-                      "value": {
-                        "value": "@utcNow()",
-                        "type": "Expression"
-                      }
-                    }
-                  ]
+                  }
                 },
                 "sink": {
                   "type": "LakehouseTableSink",
@@ -371,16 +346,7 @@
                         "name": "DatasetId",
                         "type": "Int64",
                         "value": {
-                          "value": "@item().LoadGroupObjectId",
-                          "type": "Expression"
-                        },
-                        "direction": "Input"
-                      },
-                      {
-                        "name": "BatchId",
-                        "type": "String",
-                        "value": {
-                          "value": "@if(empty(pipeline().parameters.pBatchId),pipeline().RunId,pipeline().parameters.pBatchId)",
+                          "value": "@item().ProgramSourceObjectId",
                           "type": "Expression"
                         },
                         "direction": "Input"
@@ -388,7 +354,7 @@
                     ],
                     "type": "NonQuery",
                     "text": {
-                      "value": "INSERT INTO ctl.IngestionLogs (EventId, RunId, PipelineRunId, DatasetId, AttemptNumber, EventType, EventTimeUtc, RowsRead, RowsWritten, BatchId) VALUES (CONVERT(VARCHAR(36), NEWID()), @RunId, @PipelineRunId, @DatasetId, @AttemptNumber, 'SUCCEEDED', SYSUTCDATETIME(), @RowsRead, @RowsWritten, @BatchId);",
+                      "value": "INSERT INTO ctl.IngestionLogs (EventId, RunId, PipelineRunId, DatasetId, AttemptNumber, EventType, EventTimeUtc, RowsRead, RowsWritten) VALUES (CONVERT(VARCHAR(36), NEWID()), @RunId, @PipelineRunId, @DatasetId, @AttemptNumber, 'SUCCEEDED', SYSUTCDATETIME(), @RowsRead, @RowsWritten);",
                       "type": "Expression"
                     }
                   }
@@ -476,16 +442,7 @@
                         "name": "DatasetId",
                         "type": "Int64",
                         "value": {
-                          "value": "@item().LoadGroupObjectId",
-                          "type": "Expression"
-                        },
-                        "direction": "Input"
-                      },
-                      {
-                        "name": "BatchId",
-                        "type": "String",
-                        "value": {
-                          "value": "@if(empty(pipeline().parameters.pBatchId),pipeline().RunId,pipeline().parameters.pBatchId)",
+                          "value": "@item().ProgramSourceObjectId",
                           "type": "Expression"
                         },
                         "direction": "Input"
@@ -493,7 +450,7 @@
                     ],
                     "type": "NonQuery",
                     "text": {
-                      "value": "INSERT INTO ctl.IngestionLogs (EventId, RunId, PipelineRunId, DatasetId, AttemptNumber, EventType, EventTimeUtc, ErrorCode, ErrorMessage, BatchId) VALUES (CONVERT(VARCHAR(36), NEWID()), @RunId, @PipelineRunId, @DatasetId, @AttemptNumber, 'FAILED', SYSUTCDATETIME(), LEFT(@ErrorCode, 200), LEFT(@ErrorMessage, 4000), @BatchId);",
+                      "value": "INSERT INTO ctl.IngestionLogs (EventId, RunId, PipelineRunId, DatasetId, AttemptNumber, EventType, EventTimeUtc, ErrorCode, ErrorMessage) VALUES (CONVERT(VARCHAR(36), NEWID()), @RunId, @PipelineRunId, @DatasetId, @AttemptNumber, 'FAILED', SYSUTCDATETIME(), LEFT(@ErrorCode, 200), LEFT(@ErrorMessage, 4000));",
                       "type": "Expression"
                     }
                   }
@@ -514,7 +471,7 @@
               ],
               "typeProperties": {
                 "message": {
-                  "value": "@concat('PostgreSQL ingestion failed for ',item().SourceName,'.',item().SourceSchema,'.',item().SourceTable,' (LoadGroupObjectId ',string(item().LoadGroupObjectId),'): ',activity('Copy data').error.message)",
+                  "value": "@concat('PostgreSQL ingestion failed for ',item().SourceName,'.',item().SourceSchema,'.',item().SourceTable,' (ProgramSourceObjectId ',string(item().ProgramSourceObjectId),'): ',activity('Copy data').error.message)",
                   "type": "Expression"
                 },
                 "errorCode": {
@@ -523,18 +480,13 @@
                 }
               }
             }
-          ],
-          "batchCount": 4
+          ]
         }
       }
     ],
     "parameters": {
-      "pLoadGroupId": {
+      "pProgramId": {
         "type": "string"
-      },
-      "pBatchId": {
-        "type": "string",
-        "defaultValue": ""
       }
     },
     "libraryVariables": {
@@ -553,9 +505,9 @@
         "variableName": "ControlWarehouseSqlEndpoint",
         "libraryName": "VL_Ingestion_Platform"
       },
-      "VL_Ingestion_Platform_ConnectionMap": {
+      "VL_Ingestion_Platform_Environment": {
         "type": "String",
-        "variableName": "ConnectionMap",
+        "variableName": "Environment",
         "libraryName": "VL_Ingestion_Platform"
       }
     }
