@@ -7,7 +7,7 @@
           "source": {
             "type": "DataWarehouseSource",
             "sqlReaderQuery": {
-              "value": "@concat(\n    'SELECT DISTINCT UPPER(sc.SourceType) AS SourceType FROM ctl.Program p\n    INNER JOIN ctl.ProgramSourceObject pso ON pso.ProgramId = p.ProgramId\n    INNER JOIN ctl.SourceObject so ON so.SourceObjectId = pso.SourceObjectId\n    INNER JOIN ctl.SourceConnection sc ON sc.SourceId = so.SourceId\n    INNER JOIN ctl.ConnectionEnvironment ce ON ce.ConnectionKey = sc.ConnectionKey\n    WHERE p.ProgramId = ',string(pipeline().parameters.pProgramId),'\n    AND p.IsEnabled = 1\n    AND pso.IsEnabled = 1\n    AND so.IsEnabled = 1\n    AND sc.IsEnabled = 1\n    AND ce.IsEnabled = 1\n    AND ce.Environment = ''',\n    pipeline().libraryVariables.VL_Ingestion_Platform_Environment,\n    ''''\n)",
+              "value": "@concat('SELECT TOP 20 IssueType, Detail FROM ctl.vw_ConfigurationIssues WHERE LoadGroupId = ',string(pipeline().parameters.pLoadGroupId))",
               "type": "Expression"
             },
             "partitionOption": "None",
@@ -39,15 +39,95 @@
           "secureInput": false,
           "secureOutput": false
         },
-        "name": "Get Program Source Types",
+        "name": "Check Configuration",
         "dependsOn": []
+      },
+      {
+        "type": "IfCondition",
+        "typeProperties": {
+          "expression": {
+            "value": "@greater(activity('Check Configuration').output.count,0)",
+            "type": "Expression"
+          },
+          "ifTrueActivities": [
+            {
+              "type": "Fail",
+              "typeProperties": {
+                "message": {
+                  "value": "@concat('Load group ',string(pipeline().parameters.pLoadGroupId),' has invalid configuration. First issues: ',string(activity('Check Configuration').output.value))",
+                  "type": "Expression"
+                },
+                "errorCode": "INVALID_CONFIGURATION"
+              },
+              "name": "Invalid Configuration",
+              "dependsOn": []
+            }
+          ]
+        },
+        "name": "Stop If Configuration Invalid",
+        "dependsOn": [
+          {
+            "activity": "Check Configuration",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Lookup",
+        "typeProperties": {
+          "source": {
+            "type": "DataWarehouseSource",
+            "sqlReaderQuery": {
+              "value": "@concat(\n    'SELECT DISTINCT UPPER(sc.SourceType) AS SourceType FROM ctl.LoadGroup lg\n    INNER JOIN ctl.LoadGroupObject lgo ON lgo.LoadGroupId = lg.LoadGroupId\n    INNER JOIN ctl.SourceObject so ON so.SourceObjectId = lgo.SourceObjectId\n    INNER JOIN ctl.SourceConnection sc ON sc.SourceId = so.SourceId\n    WHERE lg.LoadGroupId = ',string(pipeline().parameters.pLoadGroupId),'\n    AND lg.IsEnabled = 1\n    AND lgo.IsEnabled = 1\n    AND so.IsEnabled = 1\n    AND sc.IsEnabled = 1'\n)",
+              "type": "Expression"
+            },
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00"
+          },
+          "datasetSettings": {
+            "type": "DataWarehouseTable",
+            "schema": [],
+            "linkedService": {
+              "name": "a1eae298_f331_4690_ba04_5919aedf847f",
+              "properties": {
+                "type": "DataWarehouse",
+                "typeProperties": {
+                  "artifactId": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouse.itemId",
+                  "endpoint": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouseSqlEndpoint",
+                  "workspaceId": "@pipeline().libraryVariables.VL_Ingestion_Platform_ControlWarehouse.workspaceId"
+                },
+                "annotations": []
+              }
+            },
+            "annotations": []
+          },
+          "firstRowOnly": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Get Load Group Source Types",
+        "dependsOn": [
+          {
+            "activity": "Stop If Configuration Invalid",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
       },
       {
         "type": "ForEach",
         "typeProperties": {
           "isSequential": false,
           "items": {
-            "value": "@activity('Get Program Source Types').output.value",
+            "value": "@activity('Get Load Group Source Types').output.value",
             "type": "Expression"
           },
           "activities": [
@@ -66,8 +146,12 @@
                         "type": "InvokePipeline",
                         "typeProperties": {
                           "parameters": {
-                            "pProgramId": {
-                              "value": "@pipeline().parameters.pProgramId",
+                            "pLoadGroupId": {
+                              "value": "@pipeline().parameters.pLoadGroupId",
+                              "type": "Expression"
+                            },
+                            "pBatchId": {
+                              "value": "@if(empty(pipeline().parameters.pBatchId),pipeline().RunId,pipeline().parameters.pBatchId)",
                               "type": "Expression"
                             }
                           },
@@ -98,8 +182,12 @@
                         "type": "InvokePipeline",
                         "typeProperties": {
                           "parameters": {
-                            "pProgramId": {
-                              "value": "@pipeline().parameters.pProgramId",
+                            "pLoadGroupId": {
+                              "value": "@pipeline().parameters.pLoadGroupId",
+                              "type": "Expression"
+                            },
+                            "pBatchId": {
+                              "value": "@if(empty(pipeline().parameters.pBatchId),pipeline().RunId,pipeline().parameters.pBatchId)",
                               "type": "Expression"
                             }
                           },
@@ -147,7 +235,7 @@
         "name": "ForEach Source Type",
         "dependsOn": [
           {
-            "activity": "Get Program Source Types",
+            "activity": "Get Load Group Source Types",
             "dependencyConditions": [
               "Succeeded"
             ]
@@ -156,8 +244,12 @@
       }
     ],
     "parameters": {
-      "pProgramId": {
+      "pLoadGroupId": {
         "type": "string"
+      },
+      "pBatchId": {
+        "type": "string",
+        "defaultValue": ""
       }
     },
     "libraryVariables": {
@@ -169,11 +261,6 @@
       "VL_Ingestion_Platform_ControlWarehouseSqlEndpoint": {
         "type": "String",
         "variableName": "ControlWarehouseSqlEndpoint",
-        "libraryName": "VL_Ingestion_Platform"
-      },
-      "VL_Ingestion_Platform_Environment": {
-        "type": "String",
-        "variableName": "Environment",
         "libraryName": "VL_Ingestion_Platform"
       }
     }
