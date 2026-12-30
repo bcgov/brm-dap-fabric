@@ -14,16 +14,23 @@
 
 # # Register sources
 # Adds or updates source connections, source tables and load groups in `WH_PipelineControl`. You list tables by name; IDs are looked up for you.
-# 1. Edit **Configuration** below.
-# 2. Run all cells with `APPLY = False`. This checks the configuration and changes nothing.
-# 3. Set `APPLY = True` and run again.
-# 4. Set it back to `False` and commit the notebook, so Git keeps the history of your configuration.
-# Rerunning is safe: existing rows are updated, not duplicated. Removing a table from the list does **not** stop it loading. Set `is_enabled` to `False` instead.
-# A new `connection_key` must first be added to `ConnectionMap` in `VL_Ingestion_Platform`.
+# 
+# 1. Add the connection ID to `ConnectionMap` in `VL_Ingestion_Platform`, if its key is not there yet.
+# 2. Add the load group, the source and its tables under **Configuration**. Put a small table first in each list.
+# 3. Run all cells with `APPLY = False`. This checks the configuration and changes nothing.
+# 4. Set `APPLY = True`, keep `FIRST_TABLE_ONLY = True`, and run again. Then run `PL_Ingest_LoadGroup` with the load group ID printed at the end.
+# 5. If that table loads, set `FIRST_TABLE_ONLY = False` and run again to register the rest.
+# 6. Set both switches back and commit the notebook, so Git keeps the history of your configuration.
+# 
+# Rerunning is safe: existing rows are updated, not duplicated. Removing a table from the list does **not** stop it loading. List it in `disabled_tables` instead.
 
 # CELL ********************
 
+# True saves the configuration to the warehouse
 APPLY = False
+
+# True registers only the first table of each entry in TABLE_SETS, to test a connection
+FIRST_TABLE_ONLY = True
 
 # METADATA ********************
 
@@ -35,38 +42,201 @@ APPLY = False
 # MARKDOWN ********************
 
 # ## Configuration
-# Example:
-# ```python
-# LOAD_GROUPS = {"Daily claims": "Claims tables, loaded daily"}
-# SOURCES = {
-#     "Claims": {
-#         "source_type": "POSTGRESQL",
-#         "database_name": "claims",
-#         "connection_key": "CONN_OPENSHIFT_CLAIMS",
-#     },
-# }
-# TABLES = [
-#     {
-#         "load_group": "Daily claims",
-#         "source": "Claims",
-#         "source_schema": "public",
-#         "source_table": "claim",
-#         "target_schema": "claims",
-#         "target_table": "claim",
-#     },
-# ]
-# ```
-# Optional for a source: `description`. Optional for a table: `source_query`, `load_type` (default `FULL`), `watermark_column`, `is_enabled` (default `True`).
+# `TABLE_SETS` has one entry per source schema. Each table is copied in full to a Bronze table of the same name.
+# 
+# Use `TABLES` only for a table that needs its own settings. Required: `load_group`, `source`, `source_schema`, `source_table`, `target_schema`, `target_table`. Optional: `source_query`, `load_type` (default `FULL`), `watermark_column`, `is_enabled` (default `True`).
 
 # CELL ********************
 
 # Load group name -> description
-LOAD_GROUPS = {}
+LOAD_GROUPS = {
+    "CCS": "Claims Calculator tables",
+    "CUWS": "Underwriting tables",
+}
 
 # Source name -> connection details
-SOURCES = {}
+SOURCES = {
+    "CCS": {
+        "source_type": "POSTGRESQL",
+        "database_name": "pitccdlvr",
+        "connection_key": "CONN_OPENSHIFT_CLAIMS",
+    },
+    "CUWS": {
+        "source_type": "POSTGRESQL",
+        "database_name": "pituwdlvr",
+        "connection_key": "CONN_OPENSHIFT_UNDERWRITING",
+    },
+}
 
-# One entry per source table and load group
+# One entry per source schema. Optional: disabled_tables, a list of tables to register but not load
+TABLE_SETS = [
+    {
+        "load_group": "CCS",
+        "source": "CCS",
+        "source_schema": "ccs",
+        "target_schema": "ccs",
+        "tables": [
+            "claim_status_code",
+            "audit_transaction_type_code",
+            "calculation_status_code",
+            "claim",
+            "claim_calculation",
+            "claim_calculation_audit",
+            "claim_calculation_berries",
+            "claim_calculation_berries_audit",
+            "claim_calculation_berries_ob",
+            "claim_calculation_grain_basket",
+            "claim_calculation_grain_basket_audit",
+            "claim_calculation_grain_basket_product",
+            "claim_calculation_grain_basket_product_audit",
+            "claim_calculation_grain_quantity",
+            "claim_calculation_grain_quantity_audit",
+            "claim_calculation_grain_quantity_detail",
+            "claim_calculation_grain_quantity_detail_audit",
+            "claim_calculation_grain_spot_loss",
+            "claim_calculation_grain_spot_loss_audit",
+            "claim_calculation_grain_unseeded",
+            "claim_calculation_grain_unseeded_audit",
+            "claim_calculation_grapes",
+            "claim_calculation_grapes_audit",
+            "claim_calculation_plant_acres",
+            "claim_calculation_plant_acres_audit",
+            "claim_calculation_plant_units",
+            "claim_calculation_plant_units_audit",
+            "claim_calculation_user",
+            "claim_calculation_variety",
+            "claim_calculation_variety_audit",
+            "commodity_coverage_code",
+            "coverage_peril",
+            "crop_commodity",
+            "crop_commodity_pedigree_xref",
+            "crop_variety",
+            "databasechangelog",
+            "databasechangeloglock",
+            "declared_yield_contract_commodity_berries_sync",
+            "insurance_plan",
+            "peril_code",
+            "process_failovr_ownership",
+        ],
+    },
+    {
+        "load_group": "CUWS",
+        "source": "CUWS",
+        "source_schema": "cuws",
+        "target_schema": "cuws",
+        "tables": [
+            "policy_status_code",
+            "annual_field_crop",
+            "annual_field_crop_audit",
+            "annual_field_detail",
+            "annual_field_detail_audit",
+            "application_release",
+            "audit_transaction_type_code",
+            "berries_2026_staging",
+            "berries_delete_annual_data_staging",
+            "claim_calculation_berries_sync",
+            "commodity_maturity_scale",
+            "commodity_type_code",
+            "commodity_type_variety_xref",
+            "contact",
+            "contact_email",
+            "contact_phone",
+            "contracted_field_detail",
+            "contracted_field_detail_audit",
+            "crop_commodity",
+            "crop_commodity_pedigree_xref",
+            "crop_variety",
+            "crop_variety_ins_plant_ins_xref",
+            "crop_variety_insurability",
+            "databasechangelog",
+            "databasechangeloglock",
+            "declared_yield_contract",
+            "declared_yield_contract_audit",
+            "declared_yield_contract_cmdty_forage",
+            "declared_yield_contract_cmdty_forage_audit",
+            "declared_yield_contract_commodity",
+            "declared_yield_contract_commodity_audit",
+            "declared_yield_contract_commodity_berries",
+            "declared_yield_contract_commodity_berries_audit",
+            "declared_yield_contract_commodity_berries_ob",
+            "declared_yield_field",
+            "declared_yield_field_audit",
+            "declared_yield_field_commodity_berries",
+            "declared_yield_field_commodity_berries_audit",
+            "declared_yield_field_forage",
+            "declared_yield_field_forage_audit",
+            "declared_yield_field_rollup",
+            "declared_yield_field_rollup_audit",
+            "declared_yield_field_rollup_forage",
+            "declared_yield_field_rollup_forage_audit",
+            "declared_yield_field_variety_berries",
+            "declared_yield_field_variety_berries_audit",
+            "field",
+            "field_audit",
+            "grade_modifier",
+            "grade_modifier_type_code",
+            "grower",
+            "grower_contact",
+            "grower_contract_year",
+            "insurance_plan",
+            "inventory_berries",
+            "inventory_berries_audit",
+            "inventory_contract",
+            "inventory_contract_audit",
+            "inventory_contract_commodity",
+            "inventory_contract_commodity_audit",
+            "inventory_contract_commodity_berries",
+            "inventory_contract_commodity_berries_audit",
+            "inventory_coverage_total_forage",
+            "inventory_coverage_total_forage_audit",
+            "inventory_field",
+            "inventory_field_audit",
+            "inventory_seeded_forage",
+            "inventory_seeded_forage_audit",
+            "inventory_seeded_grain",
+            "inventory_seeded_grain_audit",
+            "inventory_unseeded",
+            "inventory_unseeded_audit",
+            "land_identifier_type_code",
+            "legal_land",
+            "legal_land_audit",
+            "legal_land_field_xref",
+            "legal_land_field_xref_audit",
+            "legal_land_risk_area_xref",
+            "legal_land_risk_area_xref_audit",
+            "office",
+            "plant_insurability_type_code",
+            "policy",
+            "primary_reference_type_code",
+            "process_failovr_ownership",
+            "product",
+            "risk_area",
+            "seeding_deadline",
+            "underwriting_comment",
+            "underwriting_comment_audit",
+            "underwriting_comment_type_code",
+            "underwriting_commodity",
+            "underwriting_year",
+            "user_setting",
+            "verified_yield_amendment",
+            "verified_yield_amendment_audit",
+            "verified_yield_amendment_code",
+            "verified_yield_contract",
+            "verified_yield_contract_audit",
+            "verified_yield_contract_commodity",
+            "verified_yield_contract_commodity_audit",
+            "verified_yield_grain_basket",
+            "verified_yield_grain_basket_audit",
+            "verified_yield_summary",
+            "verified_yield_summary_audit",
+            "yield_meas_unit_conversion",
+            "yield_meas_unit_plan_xref",
+            "yield_meas_unit_type_code",
+        ],
+    },
+]
+
+# Tables that need their own settings
 TABLES = []
 
 # METADATA ********************
@@ -152,6 +322,32 @@ def validate(load_groups, sources, tables, connection_map):
     return errors, warnings
 
 
+def expand_table_sets(table_sets, first_table_only=False):
+    """Turn each table name in TABLE_SETS into one TABLES entry."""
+    required = {"load_group", "source", "source_schema", "target_schema", "tables"}
+    tables, errors = [], []
+    for number, table_set in enumerate(table_sets, start=1):
+        label = f"Table set {number} ({table_set.get('source_schema')})"
+        errors += check_keys(label, table_set, required, {"disabled_tables"})
+        names = table_set.get("tables") or []
+        disabled = table_set.get("disabled_tables") or []
+        if isinstance(names, str) or isinstance(disabled, str):
+            errors.append(f"{label}: tables and disabled_tables must be lists")
+            continue
+        entries = [(name, True) for name in names] + [(name, False) for name in disabled]
+        for name, enabled in entries[:1] if first_table_only else entries:
+            tables.append({
+                "load_group": table_set.get("load_group"),
+                "source": table_set.get("source"),
+                "source_schema": table_set.get("source_schema"),
+                "source_table": name,
+                "target_schema": table_set.get("target_schema"),
+                "target_table": name,
+                "is_enabled": enabled,
+            })
+    return tables, errors
+
+
 def procedure_parameters(table, load_groups, sources):
     """Build the parameters of ctl.RegisterSourceObject for one table."""
     source = sources[table["source"]]
@@ -189,10 +385,17 @@ environment = library.Environment
 connection_map = json.loads(library.ConnectionMap)
 server = library.ControlWarehouseSqlEndpoint
 
-errors, warnings = validate(LOAD_GROUPS, SOURCES, TABLES, connection_map)
+# Check every table, even when only the first of each set will be registered
+all_tables, set_errors = expand_table_sets(TABLE_SETS)
+errors, warnings = validate(LOAD_GROUPS, SOURCES, all_tables + TABLES, connection_map)
+errors = set_errors + errors
+
+tables_to_register = expand_table_sets(TABLE_SETS, FIRST_TABLE_ONLY)[0]
+if not FIRST_TABLE_ONLY:
+    tables_to_register += TABLES
 
 print(f"Environment: {environment}")
-print(f"Tables listed: {len(TABLES)}")
+print(f"Tables listed: {len(all_tables) + len(TABLES)}. To register in this run: {len(tables_to_register)}")
 for message in warnings:
     print("WARNING", message)
 for message in errors:
@@ -242,7 +445,7 @@ try:
     failures = []
 
     if APPLY:
-        for table in TABLES:
+        for table in tables_to_register:
             name = f"{table['source']}.{table['source_schema']}.{table['source_table']}"
             try:
                 register(cursor, procedure_parameters(table, LOAD_GROUPS, SOURCES))
@@ -252,6 +455,10 @@ try:
                 print("FAILED", name, error)
     else:
         print("APPLY is False. No rows were changed.")
+
+    print("Load group IDs, for the pLoadGroupId parameter of PL_Ingest_LoadGroup:")
+    for group in cursor.execute("SELECT LoadGroupId, LoadGroupName FROM ctl.LoadGroup ORDER BY LoadGroupName;").fetchall():
+        print(f"  {group.LoadGroupName}: {group.LoadGroupId}")
 
     issues = cursor.execute(
         "SELECT LoadGroupId, IssueType, Detail FROM ctl.vw_ConfigurationIssues ORDER BY LoadGroupId, IssueType;"

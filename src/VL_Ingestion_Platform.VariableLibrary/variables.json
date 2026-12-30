@@ -11,7 +11,7 @@
       "name": "ConnectionMap",
       "note": "JSON object: ctl.SourceConnection.ConnectionKey -> Fabric connection ID. Keys are case-sensitive.",
       "type": "String",
-      "value": "{\"CONN_ORACLE_CIRRAS\": \"019e17ce-a189-4b18-bc2b-e19d87c6e405\", \"CONN_OPENSHIFT_UNDERWRITING\": \"b168e293-e353-46e5-b159-39d9ea8c97e4\", \"CONN_OPENSHIFT_CLAIMS\": \"1933e993-f6f5-408e-8fa3-ee4fe2b493c5\"}"
+      "value": "{\"CONN_ORACLE_CIRRAS\": \"019e17ce-a189-4b18-bc2b-e19d87c6e405\", \"CONN_OPENSHIFT_UNDERWRITING\": \"98349207-213e-4511-bb91-b82d7ab9b99b\", \"CONN_OPENSHIFT_CLAIMS\": \"44ed8705-366d-4f3b-a3bf-316d963f22c6\"}"
     },
     {
       "name": "BronzeLakehouse",
