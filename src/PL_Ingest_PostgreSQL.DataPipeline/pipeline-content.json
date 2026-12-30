@@ -338,7 +338,7 @@
                         "name": "RowsRead",
                         "type": "Int64",
                         "value": {
-                          "value": "@activity('Copy data').output.rowsRead",
+                          "value": "@coalesce(activity('Copy data').output?.rowsRead, 0)",
                           "type": "Expression"
                         },
                         "direction": "Input"
@@ -347,7 +347,7 @@
                         "name": "RowsWritten",
                         "type": "Int64",
                         "value": {
-                          "value": "@activity('Copy data').output.rowsCopied",
+                          "value": "@coalesce(activity('Copy data').output?.rowsCopied, 0)",
                           "type": "Expression"
                         },
                         "direction": "Input"

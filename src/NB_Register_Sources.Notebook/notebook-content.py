@@ -132,7 +132,6 @@ TABLE_SETS = [
             "annual_field_detail_audit",
             "application_release",
             "audit_transaction_type_code",
-            "berries_2026_staging",
             "berries_delete_annual_data_staging",
             "claim_calculation_berries_sync",
             "commodity_maturity_scale",
@@ -237,7 +236,28 @@ TABLE_SETS = [
 ]
 
 # Tables that need their own settings
-TABLES = []
+TABLES = [
+    {
+        "load_group": "CUWS",
+        "source": "CUWS",
+        "source_schema": "cuws",
+        "source_table": "berries_2026_staging",
+        "target_schema": "cuws",
+        "target_table": "berries_2026_staging",
+        # contract_number is numeric with no precision, which the copy cannot write.
+        # Load it as text, the same type as cuws.policy.contract_number.
+        "source_query": (
+            "SELECT input_line_number, contract_number::text AS contract_number, crop_year, "
+            "grower_contract_year_id, contract_id, property_identifier, primary_property_identifier, "
+            "primary_land_identifier_type_code, secondary_property_identifiers, legal_land_id, bog_id, "
+            "field_bog_name, field_id, crop_name, crop_commodity_id, field_location, field_order, "
+            "planting_number, year_planted, acres, ownership, variety_name, crop_variety_id, row_spacing, "
+            "plant_spacing, bogs_mowed, bogs_renovated, harvested_ind, is_quantity_insurable_ind, "
+            "is_plant_insurable_ind, plant_insurability_type_code, do_insert_legal_land_ind "
+            "FROM cuws.berries_2026_staging"
+        ),
+    },
+]
 
 # METADATA ********************
 
